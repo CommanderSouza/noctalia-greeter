@@ -44,6 +44,16 @@ namespace greeter {
     // Font sizes in logical pixels before UI scaling.
     float clockTimeFontSize = 48.0f;
     float clockDateFontSize = 14.0f;
+    bool hideSessionSelector = false;
+    // [login_box]; positions are fractions of the output, sizes logical pixels before scaling.
+    bool compactLoginBox = false;
+    float loginBoxX = 0.5f;
+    float loginBoxY = 0.5f;
+    float loginBoxWidth = 400.0f;
+    float loginBoxInputOpacity = 1.0f;
+    // Negative keeps the theme's radius.
+    float loginBoxInputRadius = -1.0f;
+    bool loginBoxCenterPasswordText = false;
   };
 
   [[nodiscard]] std::filesystem::path greeterConfPath();

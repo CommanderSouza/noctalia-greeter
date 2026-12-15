@@ -4,8 +4,8 @@
 pkgname=noctalia-greeter-fork
 _name=noctalia-greeter
 pkgver=1.7.3
-pkgrel=1
-pkgdesc='Noctalia greetd greeter with a configurable login panel opacity'
+pkgrel=2
+pkgdesc="Noctalia greetd greeter with settings for the lock screen's look (panel opacity, hidden session picker, compact login box)"
 arch=('x86_64')
 url='https://git.disroot.org/souzaricardo/noctalia-greeter'
 license=('MIT')

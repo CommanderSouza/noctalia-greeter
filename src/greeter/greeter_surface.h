@@ -133,6 +133,7 @@ private:
   void layoutSelector(Box* box, Glyph* icon, Glyph* chevron, InputArea* area, float x, float y, float w, float h);
   void layoutPanelUserSelector(float x, float y, float w, float h);
   void layoutPanelSessionSelector(float x, float y, float w, float h);
+  void hidePanelSessionSelector();
   void layoutPowerButtons(float ox, float oy, float sw, float sh);
   void
   layoutClock(float ox, float oy, float sw, float sh, float panelX, float panelY, float panelWidth, float panelHeight);
@@ -290,6 +291,17 @@ private:
   bool m_hasWallpaper = false;
   bool m_hideLogo = false;
   float m_panelOpacity = 1.0f;
+  bool m_hideSessionSelector = false;
+  // [login_box] layout = "compact" and its geometry and field style.
+  bool m_compactLoginBox = false;
+  float m_loginBoxX = 0.5f;
+  float m_loginBoxY = 0.5f;
+  float m_loginBoxWidth = 400.0f;
+  float m_loginBoxInputOpacity = 1.0f;
+  float m_loginBoxInputRadius = -1.0f;
+  bool m_loginBoxCenterPasswordText = false;
+  // The login button shows the lock screen's check mark in the compact box.
+  bool m_loginGlyphIsCheck = false;
   // UI element positioning: "hidden", "bottom-left", "bottom-right", "top-left", "top-right"
   std::string m_powerButtonsPosition;
   std::string m_schemeSelectorPosition;

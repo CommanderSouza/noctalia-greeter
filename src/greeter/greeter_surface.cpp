@@ -1175,8 +1175,12 @@ void GreeterSurface::layoutScene(std::uint32_t width, std::uint32_t height) {
   const float headerToContentGap = Style::spaceLg();
   const float headerBlockHeight = headerTopPadding + headerGlyphBlock + subtitleGap + headerToContentGap;
 
-  const float sessionRowH = rowHeight;
-  const float sessionRowGap = rowGap;
+  // [login_box] layout = "compact" replaces the panel at the password step with the lock
+  // screen's compact box: only the password field and the login button.
+  const bool compact = m_compactLoginBox && m_passwordVisible;
+  const bool showSessionRow = !m_hideSessionSelector && !compact;
+  const float sessionRowH = showSessionRow ? rowHeight : 0.0f;
+  const float sessionRowGap = showSessionRow ? rowGap : 0.0f;
 
   const float userBlockHeight = showsUserDropdown() ? rowHeight : 0.0f;
   const float userPickerContentHeight = userBlockHeight + sessionRowGap + sessionRowH;
@@ -1204,6 +1208,16 @@ void GreeterSurface::layoutScene(std::uint32_t width, std::uint32_t height) {
   const float panelY = oy + std::round((sh - panelHeight) * 0.5f);
   const float contentLeft = panelX + panelPadding;
   const float contentWidth = panelWidth - panelPadding * 2.0f;
+
+  // The compact box is placed like a lock screen widget: its centre at a fraction of the
+  // output, its width the widget's box width (content inset by spaceLg on each side).
+  const float compactBoxWidth = std::min(Style::scaled(m_loginBoxWidth), sw);
+  const float compactHeight = Style::controlHeight();
+  const float compactCenterX = std::clamp(sw * m_loginBoxX, compactBoxWidth * 0.5f, sw - compactBoxWidth * 0.5f);
+  const float compactCenterY = std::clamp(sh * m_loginBoxY, compactHeight * 0.5f, sh - compactHeight * 0.5f);
+  const float compactWidth = std::max(Style::scaled(120.0f), compactBoxWidth - Style::spaceLg() * 2.0f);
+  const float compactX = ox + std::round(compactCenterX - compactWidth * 0.5f);
+  const float compactY = oy + std::round(compactCenterY - compactHeight * 0.5f);
 
   float headerY = panelY + panelTopPadding + headerTopPadding;
 
@@ -1259,6 +1273,15 @@ void GreeterSurface::layoutScene(std::uint32_t width, std::uint32_t height) {
 
   syncHeaderUserAvatar(*renderer, headerGlyphSize, panelX, panelWidth, headerY);
   headerY += headerGlyphBlock;
+  if (compact) {
+    if (m_headerUserAvatar != nullptr) {
+      m_headerUserAvatar->setVisible(false);
+    }
+    if (m_headerUserGlyph != nullptr) {
+      m_headerUserGlyph->setVisible(false);
+    }
+    m_formSubtitleLabel->setVisible(false);
+  }
 
   if (m_formSubtitleLabel->visible()) {
     m_formSubtitleLabel->setPosition(
@@ -1271,6 +1294,7 @@ void GreeterSurface::layoutScene(std::uint32_t width, std::uint32_t height) {
   if (m_panelDivider != nullptr)
     m_panelDivider->setVisible(false);
 
+  m_loginPanel->setVisible(!compact);
   m_loginPanel->setPosition((panelX), (panelY));
   m_loginPanel->setSize(panelWidth, panelHeight);
   m_loginPanel->setStyle(
@@ -1286,7 +1310,9 @@ void GreeterSurface::layoutScene(std::uint32_t width, std::uint32_t height) {
 
   const float buttonWidth = Style::controlHeight();
   const float gap = Style::spaceSm();
-  const float inputWidth = std::max(120.0f, contentWidth - buttonWidth - gap);
+  const float fieldLeft = compact ? compactX : contentLeft;
+  const float fieldTop = compact ? compactY : contentTop;
+  const float inputWidth = std::max(120.0f, (compact ? compactWidth : contentWidth) - buttonWidth - gap);
 
   const float selectorH = Style::controlHeightSm();
   const float schemeW = measureIconSelectorWidth(m_schemeSelectIcon, m_schemeSelectGlyph);
@@ -1326,7 +1352,11 @@ void GreeterSurface::layoutScene(std::uint32_t width, std::uint32_t height) {
   }
 
   layoutPowerButtons(ox, oy, sw, sh);
-  layoutClock(ox, oy, sw, sh, panelX, panelY, panelWidth, panelHeight);
+  if (compact) {
+    layoutClock(ox, oy, sw, sh, compactX, compactY, compactWidth, compactHeight);
+  } else {
+    layoutClock(ox, oy, sw, sh, panelX, panelY, panelWidth, panelHeight);
+  }
 
   if (!m_passwordVisible && showsUserDropdown()) {
     layoutPanelUserSelector(contentLeft, contentTop, contentWidth, rowHeight);
@@ -1344,8 +1374,16 @@ void GreeterSurface::layoutScene(std::uint32_t width, std::uint32_t height) {
   }
 
   const bool showPasswordStep = m_passwordVisible;
-  const bool showBackButton = showPasswordStep && showsUserDropdown();
-  const float buttonRadius = Style::scaledRadiusMd();
+  const bool showBackButton = showPasswordStep && showsUserDropdown() && !compact;
+  const float buttonRadius =
+      m_loginBoxInputRadius >= 0.0f ? Style::scaled(m_loginBoxInputRadius) : Style::scaledRadiusMd();
+  m_passwordField->setSurfaceOpacity(m_loginBoxInputOpacity);
+  m_passwordField->setFrameRadius(m_loginBoxInputRadius);
+  m_passwordField->setCenteredText(m_loginBoxCenterPasswordText);
+  if (m_loginGlyphIsCheck != compact) {
+    m_loginGlyphIsCheck = compact;
+    m_loginButton->setGlyph(compact ? "check" : "arrow-right");
+  }
   m_loginButton->setRadius(buttonRadius);
   m_backButton->setRadius(buttonRadius);
   m_passwordField->setVisible(showPasswordStep);
@@ -1369,11 +1407,11 @@ void GreeterSurface::layoutScene(std::uint32_t width, std::uint32_t height) {
     }
 
     m_passwordField->setSize(inputWidth, 0.0f);
-    m_passwordField->setPosition((contentLeft), (contentTop));
+    m_passwordField->setPosition((fieldLeft), (fieldTop));
     m_passwordField->layout(*renderer);
 
     m_loginButton->setSize(buttonWidth, Style::controlHeight());
-    m_loginButton->setPosition((contentLeft + inputWidth + gap), (contentTop));
+    m_loginButton->setPosition((fieldLeft + inputWidth + gap), (fieldTop));
     m_loginButton->layout(*renderer);
     if (Glyph* loginGlyph = m_loginButton->glyph()) {
       (void)loginGlyph->measure(*renderer);
@@ -1390,9 +1428,20 @@ void GreeterSurface::layoutScene(std::uint32_t width, std::uint32_t height) {
 
   const float sessionY = m_passwordVisible ? (contentTop + Style::controlHeight() + sessionRowGap)
                                            : (contentTop + userBlockHeight + sessionRowGap);
-  layoutPanelSessionSelector(contentLeft, sessionY, contentWidth, sessionRowH);
+  if (showSessionRow) {
+    layoutPanelSessionSelector(contentLeft, sessionY, contentWidth, sessionRowH);
+  } else {
+    hidePanelSessionSelector();
+  }
 
-  if (hasStatus) {
+  if (hasStatus && compact) {
+    // Like the lock screen's auth line: centred above the box.
+    m_statusLabel->setVisible(true);
+    m_statusLabel->setPosition(
+        std::round(compactX + (compactWidth - m_statusLabel->width()) * 0.5f),
+        compactY - statusGap - m_statusLabel->height()
+    );
+  } else if (hasStatus) {
     const float statusY = contentTop + contentBlockHeight + statusGap;
     m_statusLabel->setVisible(true);
     m_statusLabel->setPosition((contentLeft), (statusY));
@@ -2187,6 +2236,14 @@ void GreeterSurface::loadPreferences() {
 
   m_hideLogo = prefs.hideLogo;
   m_panelOpacity = prefs.panelOpacity;
+  m_hideSessionSelector = prefs.hideSessionSelector;
+  m_compactLoginBox = prefs.compactLoginBox;
+  m_loginBoxX = prefs.loginBoxX;
+  m_loginBoxY = prefs.loginBoxY;
+  m_loginBoxWidth = prefs.loginBoxWidth;
+  m_loginBoxInputOpacity = prefs.loginBoxInputOpacity;
+  m_loginBoxInputRadius = prefs.loginBoxInputRadius;
+  m_loginBoxCenterPasswordText = prefs.loginBoxCenterPasswordText;
   m_powerButtonsPosition = prefs.powerButtonsPosition.value_or("bottom-right");
   m_schemeSelectorPosition = prefs.schemeSelectorPosition.value_or("top-right");
   m_clockEnabled = prefs.clockEnabled;
@@ -2388,7 +2445,10 @@ void GreeterSurface::rebuildFocusRing() {
     if (m_loginButton != nullptr && m_loginButton->inputArea() != nullptr) {
       m_focusRing.push_back({m_loginButton->inputArea(), [this]() { tryAuthenticate(); }});
     }
-    if (m_backButton != nullptr && m_backButton->inputArea() != nullptr && showsUserDropdown()) {
+    if (m_backButton != nullptr
+        && m_backButton->inputArea() != nullptr
+        && showsUserDropdown()
+        && m_backButton->visible()) {
       m_focusRing.push_back({m_backButton->inputArea(), [this]() { runBackAction(); }});
     }
   } else if (showsUserDropdown() && m_userSelectArea != nullptr) {
@@ -2399,7 +2459,7 @@ void GreeterSurface::rebuildFocusRing() {
                            }});
   }
 
-  if (m_sessionSelectArea != nullptr) {
+  if (m_sessionSelectArea != nullptr && m_sessionSelectArea->visible()) {
     m_focusRing.push_back({m_sessionSelectArea, [this]() { toggleSessionMenu(); }});
   }
   if (m_schemeSelectArea != nullptr && m_schemeSelectArea->visible()) {
@@ -2632,6 +2692,19 @@ void GreeterSurface::syncPanelSessionChrome() {
   }
   if (m_sessionSelectGlyph != nullptr) {
     m_sessionSelectGlyph->setColor(iconColor);
+  }
+}
+
+void GreeterSurface::hidePanelSessionSelector() {
+  if (m_sessionMenuOpen) {
+    closeMenus();
+  }
+  for (Node* node : std::initializer_list<Node*>{
+           m_sessionSelectBox, m_sessionSelectIcon, m_sessionSelectLabel, m_sessionSelectGlyph, m_sessionSelectArea
+       }) {
+    if (node != nullptr) {
+      node->setVisible(false);
+    }
   }
 }
 

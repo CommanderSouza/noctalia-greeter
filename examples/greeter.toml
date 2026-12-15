@@ -14,6 +14,8 @@
 [session]
 # Session Name from `noctalia-greeter sessions` (picker label) or its .desktop filename.
 default = "niri"
+# Hide the session picker; the default above (or the last pick) is used.
+hide_selector = false
 
 [user]
 # Opens the password step for this account on startup.
@@ -37,6 +39,20 @@ theme_mode = "dark"
 corner_radius_scale = 1.0
 # Optional; empty / omit keeps the greeter default font.
 font_family = "Inter"
+
+[login_box]
+# "panel" (default) or "compact": at the password step, only the password field and a check
+# button, like Noctalia's lock screen login box in its compact layout.
+layout = "panel"
+# Box centre as a fraction of the output (the lock widget's cx / placement width, cy / height).
+x = 0.5
+y = 0.5
+# Box width in pixels before UI scaling, as the lock widget's box_width (content is inset 16 px).
+width = 400
+# Password field fill opacity (0.0-1.0) and corner radius (0-32 px; omit for the theme's).
+input_opacity = 1.0
+# input_radius = 32
+center_password_text = false
 
 # Required for a declarative Synced look (same keys Sync writes under [appearance.palette]).
 # When complete, this wins over Sync's sync.toml appearance.

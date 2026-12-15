@@ -121,7 +121,7 @@ Input::Input() : Node(NodeType::Container) {
       return;
     }
     const float textStartX = (m_flatStyle ? kTextInnerInset : Style::spaceMd() + kTextInnerInset);
-    m_cursorPos = xToByteOffset(data.localX - textStartX + m_scrollOffset);
+    m_cursorPos = xToByteOffset(data.localX - textStartX + m_scrollOffset - m_contentLeadSlack);
     m_selectionAnchor = m_cursorPos;
     updateInteractiveGeometry();
     markLayoutDirty();
@@ -240,6 +240,31 @@ void Input::setFlatStyle(bool flat) {
   }
   applyVisualState();
   markLayoutDirty();
+}
+
+void Input::setCenteredText(bool centered) {
+  if (m_centeredText == centered) {
+    return;
+  }
+  m_centeredText = centered;
+  markLayoutDirty();
+}
+
+void Input::setSurfaceOpacity(float opacity) {
+  const float clamped = std::clamp(opacity, 0.0f, 1.0f);
+  if (m_surfaceOpacity == clamped) {
+    return;
+  }
+  m_surfaceOpacity = clamped;
+  applyVisualState();
+}
+
+void Input::setFrameRadius(float radius) {
+  if (m_frameRadius == radius) {
+    return;
+  }
+  m_frameRadius = radius;
+  applyVisualState();
 }
 
 void Input::setFlatOnSecondary(bool onSecondary) {
@@ -451,9 +476,25 @@ void Input::doLayout(Renderer& renderer) {
     m_scrollOffset = 0.0f;
   }
 
+  m_contentLeadSlack = 0.0f;
+  if (m_centeredText) {
+    float textExtent = 0.0f;
+    if (showPasswordGlyphs) {
+      textExtent = static_cast<float>(charCount) * passwordCellSize;
+    } else if (!m_value.empty() && !m_stopX.empty()) {
+      textExtent = m_stopX.back();
+    } else if (m_value.empty() && !m_placeholder.empty()) {
+      textExtent = renderer.measureText(m_placeholder, m_fontSize).width;
+    }
+    const float viewportWidth = textViewportWidth();
+    if (viewportWidth > 0.0f && textExtent + 0.5f < viewportWidth) {
+      m_contentLeadSlack = std::round((viewportWidth - textExtent) * 0.5f);
+    }
+  }
+
   if (showPasswordGlyphs) {
     syncPasswordGlyphNodes(charCount);
-    float gx = -m_scrollOffset;
+    float gx = m_contentLeadSlack - m_scrollOffset;
     for (std::size_t i = 0; i < m_passwordGlyphs.size(); ++i) {
       auto* glyph = m_passwordGlyphs[i];
       layoutPasswordMaskGlyph(
@@ -466,7 +507,7 @@ void Input::doLayout(Renderer& renderer) {
   } else {
     syncPasswordGlyphNodes(0);
     const float labelY = std::round((h - m_label->height()) * 0.5f);
-    m_label->setPosition(-m_scrollOffset, labelY);
+    m_label->setPosition(m_contentLeadSlack - m_scrollOffset, labelY);
   }
 
   if (m_background != nullptr) {
@@ -542,12 +583,13 @@ void Input::applyVisualState() {
     return;
   }
 
-  Color fill = focused ? colorForRole(ColorRole::Surface) : colorForRole(ColorRole::SurfaceVariant);
+  Color fill = focused ? colorForRole(ColorRole::Surface, m_surfaceOpacity)
+                       : colorForRole(ColorRole::SurfaceVariant, m_surfaceOpacity);
   Color border = m_invalid ? colorForRole(ColorRole::Error)
       : focused            ? colorForRole(ColorRole::Primary)
       : hovered            ? colorForRole(ColorRole::Hover)
                            : colorForRole(ColorRole::Outline);
-  Radii radius(Style::scaledRadiusMd());
+  Radii radius(m_frameRadius >= 0.0f ? Style::scaled(m_frameRadius) : Style::scaledRadiusMd());
   float borderWidth = Style::borderWidth();
 
   if (m_embeddedStyle) {
@@ -601,13 +643,13 @@ void Input::updateInteractiveGeometry() {
   const float cursorHeight =
       std::clamp(controlHeight * kCursorHeightRatio, std::min(kCursorMinHeight, maxCursorHeight), maxCursorHeight);
   const float cursorY = std::round((controlHeight - cursorHeight) * 0.5f);
-  const float cursorX = stopXForByte(m_cursorPos) - m_scrollOffset;
+  const float cursorX = stopXForByte(m_cursorPos) - m_scrollOffset + m_contentLeadSlack;
   m_cursor->setPosition(cursorX, cursorY);
   m_cursor->setSize(kCursorWidth, cursorHeight);
 
   if (hasSelection()) {
-    const float selX0 = stopXForByte(selectionStart()) - m_scrollOffset;
-    const float selX1 = stopXForByte(selectionEnd()) - m_scrollOffset;
+    const float selX0 = stopXForByte(selectionStart()) - m_scrollOffset + m_contentLeadSlack;
+    const float selX1 = stopXForByte(selectionEnd()) - m_scrollOffset + m_contentLeadSlack;
     m_selectionRect->setPosition(selX0, cursorY);
     m_selectionRect->setSize(std::max(0.0f, selX1 - selX0), cursorHeight);
     if (m_flatStyle) {

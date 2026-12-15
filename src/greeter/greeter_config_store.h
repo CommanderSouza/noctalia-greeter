@@ -42,6 +42,8 @@ namespace greeter::config {
     std::optional<std::string> sessionDefault;
     // Legacy only: migrated into sync.toml; stripped on greeter.toml write.
     std::optional<std::string> sessionLast;
+    // Hide the session picker row; the default or last session is used.
+    std::optional<bool> sessionHideSelector;
 
     std::optional<std::string> userDefault;
 
@@ -93,6 +95,16 @@ namespace greeter::config {
     std::optional<std::string> clockDateFormat;
     std::optional<float> clockTimeFontSize;
     std::optional<float> clockDateFontSize;
+
+    // [login_box]: "panel" (default) or "compact", the lock screen's compact login box:
+    // only the password field and login button, placed by its centre on the output.
+    std::optional<std::string> loginBoxLayout;
+    std::optional<float> loginBoxX;
+    std::optional<float> loginBoxY;
+    std::optional<float> loginBoxWidth;
+    std::optional<float> loginBoxInputOpacity;
+    std::optional<float> loginBoxInputRadius;
+    std::optional<bool> loginBoxCenterPasswordText;
   };
 
   // Sync + UI mutable file (sync.toml). Never managed by Nix. Loses to greeter.toml.

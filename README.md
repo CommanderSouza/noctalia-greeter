@@ -1,11 +1,20 @@
 # Noctalia Greeter
 
 > **This is a fork** of [noctalia-dev/noctalia-greeter](https://github.com/noctalia-dev/noctalia-greeter)
-> v1.7.3 (branch `noctalia`). It adds one setting, `[appearance] panel_opacity` (0.0 to 1.0,
-> default 1.0), which fades the login panel's background and border while the fields, buttons
-> and avatar stay opaque. Set it to `0.0` for a login box without the panel, like Noctalia's
-> lock screen. It ships as the Arch package `noctalia-greeter-fork` (`packaging/arch`), which
-> replaces `noctalia-greeter`.
+> v1.7.3 (branch `noctalia`). It adds settings that make the login screen look like
+> Noctalia's lock screen:
+>
+> - `[appearance] panel_opacity` (0.0 to 1.0, default 1.0) fades the login panel's background
+>   and border while the fields, buttons and avatar stay opaque.
+> - `[session] hide_selector = true` hides the session picker; the default or last session
+>   is used.
+> - `[login_box] layout = "compact"` replaces the panel at the password step with the lock
+>   screen's compact login box: only the password field and a check button, placed and styled
+>   like the lock screen widget (`x`, `y`, `width`, `input_opacity`, `input_radius`,
+>   `center_password_text`). See [Compact login box](docs/user/configuration.md#compact-login-box).
+>
+> It ships as the Arch package `noctalia-greeter-fork` (`packaging/arch`), which replaces
+> `noctalia-greeter`.
 
 A minimal login greeter for [greetd](https://github.com/kennylevinsen/greetd) that matches the look and feel of [Noctalia Shell](https://github.com/noctalia-dev/noctalia-shell).
 
@@ -107,5 +116,5 @@ Bundled Wuffs code is available under Apache-2.0 or MIT. See
 
 Thanks to these open source projects:
 
-- [Noctalia Greeter](https://github.com/noctalia-dev/noctalia-greeter) (MIT): the whole greeter; this fork only adds the panel opacity setting.
+- [Noctalia Greeter](https://github.com/noctalia-dev/noctalia-greeter) (MIT): the whole greeter; this fork only adds the lock screen look settings.
 - [Arch Linux noctalia-greeter package](https://gitlab.archlinux.org/archlinux/packaging/packages/noctalia-greeter) (0BSD): the base of `packaging/arch/PKGBUILD`.

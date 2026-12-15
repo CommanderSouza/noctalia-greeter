@@ -57,6 +57,7 @@ Set these keys in `greeter.toml`. A command-line `--session` or `--user` value t
 | Key | Purpose |
 |-----|---------|
 | `[session].default` | Session selected on startup; overrides `[session].last` |
+| `[session].hide_selector` | Hide the session picker; the default or last session is used |
 | `[user].default` | Username selected on startup; opens the password step |
 | `[appearance].scheme` | Color scheme: `Synced` or a built-in name such as `Noctalia` |
 | `[appearance].password_style` | Password mask: `default` or `random` |
@@ -70,6 +71,12 @@ Set these keys in `greeter.toml`. A command-line `--session` or `--user` value t
 | `[appearance.palette]` | Complete Synced palette; takes precedence over Sync appearance |
 | `[appearance.wallpaper]` | Default wallpaper `path`, `fill_mode`, `fill_color`, `blur`, and `tint`; `fill_color` also works without an image, `fill_mode` accepts `center`, `crop`, `fit`, `stretch`, `repeat`, or `span`, and `blur`/`tint` take an intensity from `0.0` (off, default) to `1.0` |
 | `[appearance.wallpapers.<connector>]` | Per-output wallpaper override using the same fill modes |
+| `[login_box].layout` | `panel` (default) or `compact`; see [Compact login box](#compact-login-box) |
+| `[login_box].x` / `.y` | Compact box centre as a fraction of the output, `0.0`–`1.0` (default `0.5`) |
+| `[login_box].width` | Compact box width in pixels before UI scaling, `160`–`1600` (default `400`) |
+| `[login_box].input_opacity` | Password field fill opacity, `0.0`–`1.0` (default `1.0`) |
+| `[login_box].input_radius` | Password field and button corner radius, `0`–`32` pixels; omitted keeps the theme's |
+| `[login_box].center_password_text` | Centre the password mask and placeholder in the field |
 | `[clock].enabled` | Show the clock; defaults to `true` |
 | `[clock].position` | `above-panel` (default), `top-left`, `top-center`, `top-right`, `bottom-left`, `bottom-center`, or `bottom-right` |
 | `[clock].time_format` | Time line format; defaults to `{:%H:%M}` |
@@ -202,6 +209,40 @@ command = "env LC_TIME=en_GB.UTF-8 /usr/local/bin/noctalia-greeter-session"
 Keep your existing binary path and arguments. `LC_ALL` takes precedence over `LC_TIME`, so remove or adjust an existing `LC_ALL` override too. Restart greetd after changing the command. See [Date format or language differs from the desktop](troubleshooting.md#date-format-or-language-differs-from-the-desktop) for diagnostics.
 
 Set either format to an empty string to hide only that line, or set `enabled = false` to disable the clock. The four corner positions use the same names as the power and scheme controls. When multiple elements use one corner, they stack inward in this order: scheme selector, power buttons, clock. `top-center` stays below a configuration-error banner. `bottom-center` occupies the logo's bottom-center slot when `[appearance].hide_logo = true`; with the logo visible, the clock stacks directly above it. On a display too short to fit a centered clock without touching the login panel, the date is omitted first; the clock is hidden only if the time line still cannot fit without overlap.
+
+## Compact login box
+
+`[login_box] layout = "compact"` shows, at the password step, only the password field and a
+check button, like Noctalia's lock screen login box in its compact layout: no panel, avatar,
+user name or session picker. Status and error messages appear centred above the box. The user
+picker step, when there are several users and no `[user].default`, keeps the regular panel.
+
+The keys match the lock screen widget's settings in Noctalia's `settings.toml`
+(`[lockscreen_widgets.widget."lockscreen-login-box@<output>"]`): `x` is `cx / placement_width`,
+`y` is `cy / placement_height`, and `width` is `box_width`. To copy the lock screen's look,
+also hide the other controls:
+
+```toml
+[appearance]
+hide_logo = true
+power_buttons_position = "hidden"
+scheme_selector_position = "hidden"
+
+[clock]
+enabled = false
+
+[user]
+default = "alice"
+
+[login_box]
+layout = "compact"
+x = 0.507
+y = 0.778
+width = 400
+input_opacity = 0.7
+input_radius = 32
+center_password_text = true
+```
 
 ## Full example
 

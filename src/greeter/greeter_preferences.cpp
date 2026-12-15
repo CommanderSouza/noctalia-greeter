@@ -424,6 +424,22 @@ namespace greeter {
       prefs.panelOpacity = *file.appearancePanelOpacity;
     }
     prefs.powerButtonsPosition = file.appearancePowerButtonsPosition;
+    if (file.sessionHideSelector.has_value()) {
+      prefs.hideSessionSelector = *file.sessionHideSelector;
+    }
+    if (file.loginBoxLayout.has_value()) {
+      if (*file.loginBoxLayout == "compact") {
+        prefs.compactLoginBox = true;
+      } else if (*file.loginBoxLayout != "panel") {
+        kLog.warn("invalid login_box.layout '{}' (using panel)", *file.loginBoxLayout);
+      }
+    }
+    prefs.loginBoxX = file.loginBoxX.value_or(prefs.loginBoxX);
+    prefs.loginBoxY = file.loginBoxY.value_or(prefs.loginBoxY);
+    prefs.loginBoxWidth = file.loginBoxWidth.value_or(prefs.loginBoxWidth);
+    prefs.loginBoxInputOpacity = file.loginBoxInputOpacity.value_or(prefs.loginBoxInputOpacity);
+    prefs.loginBoxInputRadius = file.loginBoxInputRadius.value_or(prefs.loginBoxInputRadius);
+    prefs.loginBoxCenterPasswordText = file.loginBoxCenterPasswordText.value_or(prefs.loginBoxCenterPasswordText);
     prefs.schemeSelectorPosition = file.appearanceSchemeSelectorPosition;
     if (file.clockEnabled.has_value()) {
       prefs.clockEnabled = *file.clockEnabled;

@@ -44,7 +44,7 @@ def reply(peer, message):
     peer.sendall(struct.pack("=I", len(payload)) + payload)
 
 
-def run_login(compositor, client, root, outcome, outputs):
+def run_login(compositor, client, root, outcome, outputs, compact=False):
     runtime = root / "runtime"
     runtime.mkdir(exist_ok=True, mode=0o700)
     state = root / "state"
@@ -78,6 +78,18 @@ default = "noctalia-login-test"
 [session]
 last = "Noctalia Login Test"
 '''
+    if compact:
+        # The lock screen's compact login box, with the session picker hidden.
+        original += b'''hide_selector = true
+[login_box]
+layout = "compact"
+x = 0.507
+y = 0.778
+width = 400
+input_opacity = 0.7
+input_radius = 32
+center_password_text = true
+'''
     config_path.write_bytes(original)
     env = os.environ.copy()
     for key in ("WAYLAND_DISPLAY", "WAYLAND_SOCKET", "DBUS_SESSION_BUS_ADDRESS"):
@@ -96,7 +108,7 @@ last = "Noctalia Login Test"
     )
     socket_path = Path(env["GREETD_SOCK"])
     socket_path.unlink(missing_ok=True)
-    log_path = root / f"{outcome}-{outputs}.log"
+    log_path = root / f"{outcome}-{outputs}{'-compact' if compact else ''}.log"
     with socket.socket(socket.AF_UNIX) as server, log_path.open("w+") as log:
         server.bind(str(socket_path))
         server.listen(1)
@@ -171,6 +183,10 @@ last = "Noctalia Login Test"
                     subprocess.run(command, check=True, timeout=5)
                     require(marker.read_text() == "synthetic-session", "session command did not run")
                 require(config_path.read_bytes() == original, "login rewrote greeter.toml")
+                log.flush()
+                log_text = log_path.read_text()
+                require("unrecognized key" not in log_text, "a greeter.toml key was not recognized")
+                require(" invalid " not in log_text, "a greeter.toml value was rejected")
                 sync = (state / "sync.toml").read_text()
                 require("Noctalia Login Test" in sync, "last session was not migrated or saved")
         except Exception:
@@ -185,7 +201,7 @@ last = "Noctalia Login Test"
                 except subprocess.TimeoutExpired:
                     os.killpg(process.pid, signal.SIGKILL)
                     process.wait(timeout=5)
-    print(f"login flow: {outcome}, {outputs} output(s) passed")
+    print(f"login flow: {outcome}, {outputs} output(s){', compact' if compact else ''} passed")
 
 
 def main():
@@ -199,6 +215,10 @@ def main():
             # startup path, as when greetd restarts the greeter after logout.
             for outcome in ("success", "success", "auth-error", "start-error"):
                 run_login(compositor, client, directory, outcome, outputs)
+        compact = root / "compact"
+        compact.mkdir()
+        for outcome in ("success", "auth-error"):
+            run_login(compositor, client, compact, outcome, 1, compact=True)
 
 
 if __name__ == "__main__":

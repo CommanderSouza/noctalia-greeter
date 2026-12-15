@@ -35,6 +35,12 @@ public:
   void setEmbeddedStyle(bool embedded, float topRadius = 0.0f);
   void setFlatStyle(bool flat);
   void setFlatOnSecondary(bool onSecondary);
+  // Centre the text (or mask) in the field while it fits, like the lock screen's login box.
+  void setCenteredText(bool centered);
+  // Field fill opacity, 0.0-1.0 (default 1.0).
+  void setSurfaceOpacity(float opacity);
+  // Corner radius in unscaled pixels; negative restores the default.
+  void setFrameRadius(float radius);
 
   void setOnChange(std::function<void(const std::string&)> callback);
   void setOnSubmit(std::function<void(const std::string&)> callback);
@@ -108,6 +114,11 @@ private:
   float m_embeddedTopRadius = 0.0f;
   bool m_flatStyle = false;
   bool m_flatOnSecondary = false;
+  bool m_centeredText = false;
+  float m_surfaceOpacity = 1.0f;
+  float m_frameRadius = -1.0f;
+  // Space before the text when it is centred and shorter than the field.
+  float m_contentLeadSlack = 0.0f;
 
   std::function<void(const std::string&)> m_onChange;
   std::function<void(const std::string&)> m_onSubmit;

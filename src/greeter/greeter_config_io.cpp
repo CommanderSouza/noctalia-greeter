@@ -52,13 +52,14 @@ namespace {
         || key == "keyboard"
         || key == "auth"
         || key == "idle"
-        || key == "clock";
+        || key == "clock"
+        || key == "login_box";
   }
 
   [[nodiscard]] bool isKnownSessionKey(std::string_view key) {
     // "power"/"actions" are Sync-only (sync.toml); recognized here only so parseConfig
     // does not warn about them when parsing sync.toml through the shared session-table loop.
-    return key == "default" || key == "last" || key == "power" || key == "actions";
+    return key == "default" || key == "last" || key == "hide_selector" || key == "power" || key == "actions";
   }
 
   [[nodiscard]] bool isKnownUserKey(std::string_view key) { return key == "default"; }
@@ -99,6 +100,30 @@ namespace {
         || key == "date_format"
         || key == "time_font_size"
         || key == "date_font_size";
+  }
+
+  [[nodiscard]] bool isKnownLoginBoxKey(std::string_view key) {
+    return key == "layout"
+        || key == "x"
+        || key == "y"
+        || key == "width"
+        || key == "input_opacity"
+        || key == "input_radius"
+        || key == "center_password_text";
+  }
+
+  // A number in [lo, hi], or nothing with a warning naming the key.
+  [[nodiscard]] std::optional<float> rangedFloat(
+      const toml::node& node, const std::filesystem::path& path, std::string_view key, float lo, float hi
+  ) {
+    if (const auto value = node.value<double>()) {
+      const float parsed = static_cast<float>(*value);
+      if (std::isfinite(parsed) && parsed >= lo && parsed <= hi) {
+        return parsed;
+      }
+    }
+    kLog.warn("{}: invalid {} value (expected {}-{})", path.string(), key, lo, hi);
+    return std::nullopt;
   }
 
   [[nodiscard]] bool isKnownCursorKey(std::string_view key) { return key == "theme" || key == "size" || key == "path"; }
@@ -239,6 +264,12 @@ namespace {
             config.sessionDefault = stringValue(entryNode);
           } else if (entryView == "last") {
             config.sessionLast = stringValue(entryNode);
+          } else if (entryView == "hide_selector") {
+            if (const auto value = entryNode.value<bool>()) {
+              config.sessionHideSelector = *value;
+            } else {
+              kLog.warn("{}: invalid session.hide_selector value", path.string());
+            }
           }
           // power/actions: Sync-only, parsed directly from the root table by parseSync.
         } else if (keyView == "user") {
@@ -316,6 +347,30 @@ namespace {
               }
             } else {
               kLog.warn("{}: appearance.wallpapers must be a table", path.string());
+            }
+          }
+        } else if (keyView == "login_box") {
+          if (!isKnownLoginBoxKey(entryView)) {
+            warnUnknownSectionKey(path, keyView, entryView);
+            continue;
+          }
+          if (entryView == "layout") {
+            config.loginBoxLayout = stringValue(entryNode);
+          } else if (entryView == "x") {
+            config.loginBoxX = rangedFloat(entryNode, path, "login_box.x", 0.0f, 1.0f);
+          } else if (entryView == "y") {
+            config.loginBoxY = rangedFloat(entryNode, path, "login_box.y", 0.0f, 1.0f);
+          } else if (entryView == "width") {
+            config.loginBoxWidth = rangedFloat(entryNode, path, "login_box.width", 160.0f, 1600.0f);
+          } else if (entryView == "input_opacity") {
+            config.loginBoxInputOpacity = rangedFloat(entryNode, path, "login_box.input_opacity", 0.0f, 1.0f);
+          } else if (entryView == "input_radius") {
+            config.loginBoxInputRadius = rangedFloat(entryNode, path, "login_box.input_radius", 0.0f, 32.0f);
+          } else if (entryView == "center_password_text") {
+            if (const auto value = entryNode.value<bool>()) {
+              config.loginBoxCenterPasswordText = *value;
+            } else {
+              kLog.warn("{}: invalid login_box.center_password_text value", path.string());
             }
           }
         } else if (keyView == "clock") {
@@ -577,6 +632,9 @@ namespace {
           table.insert_or_assign(std::string(key), value);
         }
     );
+    if (config.sessionHideSelector.has_value()) {
+      session.insert_or_assign("hide_selector", *config.sessionHideSelector);
+    }
     if (!session.empty()) {
       root.insert("session", std::move(session));
     }
@@ -655,6 +713,29 @@ namespace {
         clock.insert_or_assign("date_font_size", *config.clockDateFontSize);
       }
       root.insert("clock", std::move(clock));
+    }
+
+    {
+      toml::table loginBox;
+      if (config.loginBoxLayout.has_value()) {
+        loginBox.insert_or_assign("layout", *config.loginBoxLayout);
+      }
+      const auto putFloat = [&loginBox](std::string_view key, const std::optional<float>& value) {
+        if (value.has_value()) {
+          loginBox.insert_or_assign(std::string(key), static_cast<double>(*value));
+        }
+      };
+      putFloat("x", config.loginBoxX);
+      putFloat("y", config.loginBoxY);
+      putFloat("width", config.loginBoxWidth);
+      putFloat("input_opacity", config.loginBoxInputOpacity);
+      putFloat("input_radius", config.loginBoxInputRadius);
+      if (config.loginBoxCenterPasswordText.has_value()) {
+        loginBox.insert_or_assign("center_password_text", *config.loginBoxCenterPasswordText);
+      }
+      if (!loginBox.empty()) {
+        root.insert("login_box", std::move(loginBox));
+      }
     }
 
     toml::table output;
@@ -1097,7 +1178,8 @@ namespace greeter::config {
     out << "# Output layout/transforms/scales fall back to sync.toml when not set here and\n";
     out << "# output.use_synced_settings is true (default). Session power actions/menu entries are\n";
     out << "# Sync-only (sync.toml [session.power]/[[session.actions]]) and are not settable here.\n";
-    out << "# [session] default, [user] default\n";
+    out << "# [session] default, hide_selector, [user] default\n";
+    out << "# [login_box] layout (panel/compact), x, y, width, input_opacity, input_radius, center_password_text\n";
     out << "# [appearance] scheme, password_style, hide_logo, panel_opacity, power_buttons_position, scheme_selector_position, "
            "theme_mode, corner_radius_scale, font_family\n";
     out << "# [appearance.palette] full color role table, [appearance.wallpaper] "
