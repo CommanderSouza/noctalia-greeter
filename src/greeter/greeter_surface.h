@@ -186,7 +186,10 @@ private:
   [[nodiscard]] bool isSyncedScheme(std::size_t schemeIndex) const;
   [[nodiscard]] std::optional<std::size_t> findSchemeIndex(std::string_view name) const;
   void syncWallpaperTexture();
-  void syncHeaderUserAvatar(class Renderer& renderer, float size, float panelX, float panelWidth, float headerY);
+  // Avatar (or the user glyph without one) of the selected user, centred on centerX.
+  void syncHeaderUserAvatar(
+      class Renderer& renderer, float size, float centerX, float top, float radius, float borderWidth
+  );
 
   // Nodes unregister animations while being destroyed, so the manager must
   // outlive the entire scene tree (members are destroyed in reverse order).
@@ -300,6 +303,11 @@ private:
   float m_loginBoxInputOpacity = 1.0f;
   float m_loginBoxInputRadius = -1.0f;
   bool m_loginBoxCenterPasswordText = false;
+  bool m_loginBoxShowUser = false;
+  float m_loginBoxAvatarSize = 96.0f;
+  float m_loginBoxAvatarRadius = -1.0f;
+  // The selected user's real name above the compact box.
+  Label* m_compactUserLabel = nullptr;
   // The login button shows the lock screen's check mark in the compact box.
   bool m_loginGlyphIsCheck = false;
   // UI element positioning: "hidden", "bottom-left", "bottom-right", "top-left", "top-right"
@@ -332,6 +340,8 @@ private:
   std::vector<std::string> m_users;
   std::vector<uid_t> m_userUids;
   std::vector<std::string> m_userIconPaths;
+  // GECOS real names, or the username when empty.
+  std::vector<std::string> m_userRealNames;
   std::vector<greeter::SessionOption> m_sessions;
   std::size_t m_selectedUser = 0;
   std::size_t m_selectedSession = 0;

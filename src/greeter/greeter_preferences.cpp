@@ -440,6 +440,9 @@ namespace greeter {
     prefs.loginBoxInputOpacity = file.loginBoxInputOpacity.value_or(prefs.loginBoxInputOpacity);
     prefs.loginBoxInputRadius = file.loginBoxInputRadius.value_or(prefs.loginBoxInputRadius);
     prefs.loginBoxCenterPasswordText = file.loginBoxCenterPasswordText.value_or(prefs.loginBoxCenterPasswordText);
+    prefs.loginBoxShowUser = file.loginBoxShowUser.value_or(prefs.loginBoxShowUser);
+    prefs.loginBoxAvatarSize = file.loginBoxAvatarSize.value_or(prefs.loginBoxAvatarSize);
+    prefs.loginBoxAvatarRadius = file.loginBoxAvatarRadius.value_or(prefs.loginBoxAvatarRadius);
     prefs.schemeSelectorPosition = file.appearanceSchemeSelectorPosition;
     if (file.clockEnabled.has_value()) {
       prefs.clockEnabled = *file.clockEnabled;

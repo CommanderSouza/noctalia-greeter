@@ -54,6 +54,10 @@ namespace greeter {
     // Negative keeps the theme's radius.
     float loginBoxInputRadius = -1.0f;
     bool loginBoxCenterPasswordText = false;
+    bool loginBoxShowUser = false;
+    float loginBoxAvatarSize = 96.0f;
+    // Negative draws a circle.
+    float loginBoxAvatarRadius = -1.0f;
   };
 
   [[nodiscard]] std::filesystem::path greeterConfPath();

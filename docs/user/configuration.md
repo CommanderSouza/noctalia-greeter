@@ -77,6 +77,9 @@ Set these keys in `greeter.toml`. A command-line `--session` or `--user` value t
 | `[login_box].input_opacity` | Password field fill opacity, `0.0`–`1.0` (default `1.0`) |
 | `[login_box].input_radius` | Password field and button corner radius, `0`–`32` pixels; omitted keeps the theme's |
 | `[login_box].center_password_text` | Centre the password mask and placeholder in the field |
+| `[login_box].show_user` | Show the user's avatar and real name centred above the compact box |
+| `[login_box].avatar_size` | Avatar size in pixels before UI scaling, `32`–`256` (default `96`) |
+| `[login_box].avatar_radius` | Avatar corner radius, `0` (square) to `128` pixels; omitted draws a circle |
 | `[clock].enabled` | Show the clock; defaults to `true` |
 | `[clock].position` | `above-panel` (default), `top-left`, `top-center`, `top-right`, `bottom-left`, `bottom-center`, or `bottom-right` |
 | `[clock].time_format` | Time line format; defaults to `{:%H:%M}` |
@@ -214,7 +217,11 @@ Set either format to an empty string to hide only that line, or set `enabled = f
 
 `[login_box] layout = "compact"` shows, at the password step, only the password field and a
 check button, like Noctalia's lock screen login box in its compact layout: no panel, avatar,
-user name or session picker. Status and error messages appear centred above the box. The user
+user name or session picker. Status and error messages appear centred above the box.
+
+`show_user = true` adds the selected user's avatar (from AccountsService, or a user icon
+without one) and real name (the passwd GECOS name, or the username when empty), centred above
+the box; status messages then move below it. `avatar_radius = 0` draws a square avatar. The user
 picker step, when there are several users and no `[user].default`, keeps the regular panel.
 
 The keys match the lock screen widget's settings in Noctalia's `settings.toml`

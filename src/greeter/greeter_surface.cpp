@@ -263,6 +263,15 @@ void GreeterSurface::initialize(RenderContext* context) {
   m_formSubtitleLabel->setZIndex(6);
   m_root.addChild(std::move(formSubtitle));
 
+  auto compactUser = std::make_unique<Label>();
+  compactUser->setFontSize(Style::fontSizeHeading());
+  compactUser->setBold(true);
+  compactUser->setTextAlign(TextAlign::Center);
+  compactUser->setVisible(false);
+  m_compactUserLabel = compactUser.get();
+  m_compactUserLabel->setZIndex(6);
+  m_root.addChild(std::move(compactUser));
+
   auto brandPane = std::make_unique<RectNode>();
   brandPane->setStyle(
       RoundedRectStyle{
@@ -1271,14 +1280,40 @@ void GreeterSurface::layoutScene(std::uint32_t width, std::uint32_t height) {
     m_configErrorLabel->setPosition(bannerX + padding, bannerY + padding + m_configErrorHeading->height() + gap);
   }
 
-  syncHeaderUserAvatar(*renderer, headerGlyphSize, panelX, panelWidth, headerY);
+  // [login_box] show_user: avatar and real name centred above the compact box.
+  const bool showCompactUser =
+      compact && m_loginBoxShowUser && !m_users.empty() && m_selectedUser < m_userRealNames.size();
+  if (showCompactUser) {
+    m_compactUserLabel->setText(m_userRealNames[m_selectedUser]);
+    m_compactUserLabel->setColor(colorForRole(ColorRole::OnSurface));
+    m_compactUserLabel->setMaxWidth(compactBoxWidth);
+    m_compactUserLabel->measure(*renderer);
+    const float nameY = compactY - Style::spaceLg() - m_compactUserLabel->height();
+    m_compactUserLabel->setPosition(std::round(compactX + (compactWidth - m_compactUserLabel->width()) * 0.5f), nameY);
+    const float avatarSize = Style::scaled(m_loginBoxAvatarSize);
+    const float avatarRadius =
+        m_loginBoxAvatarRadius >= 0.0f ? std::min(Style::scaled(m_loginBoxAvatarRadius), avatarSize * 0.5f)
+                                       : avatarSize * 0.5f;
+    syncHeaderUserAvatar(
+        *renderer, avatarSize, compactX + compactWidth * 0.5f, std::round(nameY - Style::spaceMd() - avatarSize),
+        avatarRadius, 0.0f
+    );
+  } else {
+    syncHeaderUserAvatar(
+        *renderer, headerGlyphSize, panelX + panelWidth * 0.5f, headerY, headerGlyphSize * 0.5f,
+        Style::borderWidth() * kHeaderAvatarBorderScale
+    );
+  }
+  m_compactUserLabel->setVisible(showCompactUser);
   headerY += headerGlyphBlock;
   if (compact) {
-    if (m_headerUserAvatar != nullptr) {
-      m_headerUserAvatar->setVisible(false);
-    }
-    if (m_headerUserGlyph != nullptr) {
-      m_headerUserGlyph->setVisible(false);
+    if (!showCompactUser) {
+      if (m_headerUserAvatar != nullptr) {
+        m_headerUserAvatar->setVisible(false);
+      }
+      if (m_headerUserGlyph != nullptr) {
+        m_headerUserGlyph->setVisible(false);
+      }
     }
     m_formSubtitleLabel->setVisible(false);
   }
@@ -1435,11 +1470,12 @@ void GreeterSurface::layoutScene(std::uint32_t width, std::uint32_t height) {
   }
 
   if (hasStatus && compact) {
-    // Like the lock screen's auth line: centred above the box.
+    // Like the lock screen's auth line: centred above the box, or below it when the user's
+    // name is shown there.
     m_statusLabel->setVisible(true);
     m_statusLabel->setPosition(
         std::round(compactX + (compactWidth - m_statusLabel->width()) * 0.5f),
-        compactY - statusGap - m_statusLabel->height()
+        showCompactUser ? compactY + compactHeight + statusGap : compactY - statusGap - m_statusLabel->height()
     );
   } else if (hasStatus) {
     const float statusY = contentTop + contentBlockHeight + statusGap;
@@ -1936,6 +1972,15 @@ void GreeterSurface::loadUsers() {
   while (m_userIconPaths.size() < m_users.size()) {
     m_userIconPaths.push_back("");
   }
+  m_userRealNames.clear();
+  for (const auto& user : m_users) {
+    std::string realName;
+    if (const struct passwd* pw = ::getpwnam(user.c_str()); pw != nullptr && pw->pw_gecos != nullptr) {
+      realName = pw->pw_gecos;
+      realName = realName.substr(0, realName.find(','));
+    }
+    m_userRealNames.push_back(realName.empty() ? user : realName);
+  }
 
   m_selectedUser = 0;
   setUsername(m_users[m_selectedUser]);
@@ -2093,7 +2138,8 @@ void GreeterSurface::applyScheme(const std::size_t schemeIndex) {
 }
 
 void GreeterSurface::syncHeaderUserAvatar(
-    Renderer& renderer, const float size, const float panelX, const float panelWidth, const float headerY
+    Renderer& renderer, const float size, const float centerX, const float top, const float radius,
+    const float borderWidth
 ) {
   const bool canShowAvatar = !m_users.empty()
       && m_selectedUser < m_users.size()
@@ -2126,10 +2172,8 @@ void GreeterSurface::syncHeaderUserAvatar(
       m_headerUserGlyph->setColor(colorForRole(ColorRole::OnSurface));
       (void)m_headerUserGlyph->measure(renderer);
       const auto glyphMetrics = renderer.measureGlyph(m_headerUserGlyph->codepoint(), m_headerUserGlyph->fontSize());
-      const float glyphY = headerY + std::round(size * 0.5f - (glyphMetrics.top + glyphMetrics.bottom) * 0.5f);
-      m_headerUserGlyph->setPosition(
-          std::round(panelX + panelWidth * 0.5f - (glyphMetrics.left + glyphMetrics.right) * 0.5f), glyphY
-      );
+      const float glyphY = top + std::round(size * 0.5f - (glyphMetrics.top + glyphMetrics.bottom) * 0.5f);
+      m_headerUserGlyph->setPosition(std::round(centerX - (glyphMetrics.left + glyphMetrics.right) * 0.5f), glyphY);
     }
     return;
   }
@@ -2138,13 +2182,13 @@ void GreeterSurface::syncHeaderUserAvatar(
     m_headerUserGlyph->setVisible(false);
   }
 
-  const float avatarX = std::round(panelX + panelWidth * 0.5f - size * 0.5f);
-  const float avatarY = headerY;
+  const float avatarX = std::round(centerX - size * 0.5f);
+  const float avatarY = top;
   m_headerUserAvatar->setTextureId(m_headerAvatarTexture.id);
   m_headerUserAvatar->setTextureSize(m_headerAvatarTexture.width, m_headerAvatarTexture.height);
   m_headerUserAvatar->setTint({1.0f, 1.0f, 1.0f, 1.0f});
-  m_headerUserAvatar->setRadius(size * 0.5f);
-  m_headerUserAvatar->setBorder(colorForRole(ColorRole::Primary), Style::borderWidth() * kHeaderAvatarBorderScale);
+  m_headerUserAvatar->setRadius(radius);
+  m_headerUserAvatar->setBorder(colorForRole(ColorRole::Primary), borderWidth);
   m_headerUserAvatar->setFitMode(ImageFitMode::Cover);
   m_headerUserAvatar->setSize(size, size);
   m_headerUserAvatar->setPosition(avatarX, avatarY);
@@ -2244,6 +2288,9 @@ void GreeterSurface::loadPreferences() {
   m_loginBoxInputOpacity = prefs.loginBoxInputOpacity;
   m_loginBoxInputRadius = prefs.loginBoxInputRadius;
   m_loginBoxCenterPasswordText = prefs.loginBoxCenterPasswordText;
+  m_loginBoxShowUser = prefs.loginBoxShowUser;
+  m_loginBoxAvatarSize = prefs.loginBoxAvatarSize;
+  m_loginBoxAvatarRadius = prefs.loginBoxAvatarRadius;
   m_powerButtonsPosition = prefs.powerButtonsPosition.value_or("bottom-right");
   m_schemeSelectorPosition = prefs.schemeSelectorPosition.value_or("top-right");
   m_clockEnabled = prefs.clockEnabled;

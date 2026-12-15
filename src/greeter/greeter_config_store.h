@@ -105,6 +105,10 @@ namespace greeter::config {
     std::optional<float> loginBoxInputOpacity;
     std::optional<float> loginBoxInputRadius;
     std::optional<bool> loginBoxCenterPasswordText;
+    // Avatar and real name centred above the compact box; avatar size and corner radius.
+    std::optional<bool> loginBoxShowUser;
+    std::optional<float> loginBoxAvatarSize;
+    std::optional<float> loginBoxAvatarRadius;
   };
 
   // Sync + UI mutable file (sync.toml). Never managed by Nix. Loses to greeter.toml.

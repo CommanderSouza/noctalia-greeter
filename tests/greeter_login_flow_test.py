@@ -89,6 +89,9 @@ width = 400
 input_opacity = 0.7
 input_radius = 32
 center_password_text = true
+show_user = true
+avatar_size = 96
+avatar_radius = 0
 '''
     config_path.write_bytes(original)
     env = os.environ.copy()

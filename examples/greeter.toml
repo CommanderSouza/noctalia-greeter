@@ -53,6 +53,11 @@ width = 400
 input_opacity = 1.0
 # input_radius = 32
 center_password_text = false
+# Avatar and real name centred above the compact box; avatar size (32-256 px) and corner
+# radius (0 = square; omit for a circle).
+show_user = false
+avatar_size = 96
+# avatar_radius = 0
 
 # Required for a declarative Synced look (same keys Sync writes under [appearance.palette]).
 # When complete, this wins over Sync's sync.toml appearance.

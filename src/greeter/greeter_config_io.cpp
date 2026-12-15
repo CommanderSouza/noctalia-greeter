@@ -109,7 +109,10 @@ namespace {
         || key == "width"
         || key == "input_opacity"
         || key == "input_radius"
-        || key == "center_password_text";
+        || key == "center_password_text"
+        || key == "show_user"
+        || key == "avatar_size"
+        || key == "avatar_radius";
   }
 
   // A number in [lo, hi], or nothing with a warning naming the key.
@@ -372,6 +375,16 @@ namespace {
             } else {
               kLog.warn("{}: invalid login_box.center_password_text value", path.string());
             }
+          } else if (entryView == "show_user") {
+            if (const auto value = entryNode.value<bool>()) {
+              config.loginBoxShowUser = *value;
+            } else {
+              kLog.warn("{}: invalid login_box.show_user value", path.string());
+            }
+          } else if (entryView == "avatar_size") {
+            config.loginBoxAvatarSize = rangedFloat(entryNode, path, "login_box.avatar_size", 32.0f, 256.0f);
+          } else if (entryView == "avatar_radius") {
+            config.loginBoxAvatarRadius = rangedFloat(entryNode, path, "login_box.avatar_radius", 0.0f, 128.0f);
           }
         } else if (keyView == "clock") {
           if (!isKnownClockKey(entryView)) {
@@ -733,6 +746,11 @@ namespace {
       if (config.loginBoxCenterPasswordText.has_value()) {
         loginBox.insert_or_assign("center_password_text", *config.loginBoxCenterPasswordText);
       }
+      if (config.loginBoxShowUser.has_value()) {
+        loginBox.insert_or_assign("show_user", *config.loginBoxShowUser);
+      }
+      putFloat("avatar_size", config.loginBoxAvatarSize);
+      putFloat("avatar_radius", config.loginBoxAvatarRadius);
       if (!loginBox.empty()) {
         root.insert("login_box", std::move(loginBox));
       }
@@ -1179,7 +1197,8 @@ namespace greeter::config {
     out << "# output.use_synced_settings is true (default). Session power actions/menu entries are\n";
     out << "# Sync-only (sync.toml [session.power]/[[session.actions]]) and are not settable here.\n";
     out << "# [session] default, hide_selector, [user] default\n";
-    out << "# [login_box] layout (panel/compact), x, y, width, input_opacity, input_radius, center_password_text\n";
+    out << "# [login_box] layout (panel/compact), x, y, width, input_opacity, input_radius, center_password_text,\n";
+    out << "#   show_user, avatar_size, avatar_radius\n";
     out << "# [appearance] scheme, password_style, hide_logo, panel_opacity, power_buttons_position, scheme_selector_position, "
            "theme_mode, corner_radius_scale, font_family\n";
     out << "# [appearance.palette] full color role table, [appearance.wallpaper] "

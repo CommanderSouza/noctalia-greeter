@@ -11,7 +11,8 @@
 > - `[login_box] layout = "compact"` replaces the panel at the password step with the lock
 >   screen's compact login box: only the password field and a check button, placed and styled
 >   like the lock screen widget (`x`, `y`, `width`, `input_opacity`, `input_radius`,
->   `center_password_text`). See [Compact login box](docs/user/configuration.md#compact-login-box).
+>   `center_password_text`), optionally with the user's avatar and real name above it
+>   (`show_user`, `avatar_size`, `avatar_radius`). See [Compact login box](docs/user/configuration.md#compact-login-box).
 >
 > It ships as the Arch package `noctalia-greeter-fork` (`packaging/arch`), which replaces
 > `noctalia-greeter`.
