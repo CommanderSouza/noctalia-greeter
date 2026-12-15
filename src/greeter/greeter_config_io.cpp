@@ -67,6 +67,7 @@ namespace {
     return key == "scheme"
         || key == "password_style"
         || key == "hide_logo"
+        || key == "panel_opacity"
         || key == "power_buttons_position"
         || key == "scheme_selector_position"
         || key == "theme_mode"
@@ -258,6 +259,15 @@ namespace {
           } else if (entryView == "hide_logo") {
             if (const auto value = entryNode.value<bool>()) {
               config.appearanceHideLogo = *value;
+            }
+          } else if (entryView == "panel_opacity") {
+            if (const auto value = entryNode.value<double>()) {
+              const float parsed = static_cast<float>(*value);
+              if (std::isfinite(parsed) && parsed >= 0.0f && parsed <= 1.0f) {
+                config.appearancePanelOpacity = parsed;
+              } else {
+                kLog.warn("{}: invalid appearance.panel_opacity value (expected 0.0-1.0)", path.string());
+              }
             }
           } else if (entryView == "power_buttons_position") {
             config.appearancePowerButtonsPosition = stringValue(entryNode);
@@ -596,6 +606,9 @@ namespace {
     );
     if (config.appearanceHideLogo.has_value()) {
       appearance.insert_or_assign("hide_logo", *config.appearanceHideLogo);
+    }
+    if (config.appearancePanelOpacity.has_value()) {
+      appearance.insert_or_assign("panel_opacity", static_cast<double>(*config.appearancePanelOpacity));
     }
     insertString(
         appearance, "power_buttons_position", config.appearancePowerButtonsPosition,
@@ -1085,7 +1098,7 @@ namespace greeter::config {
     out << "# output.use_synced_settings is true (default). Session power actions/menu entries are\n";
     out << "# Sync-only (sync.toml [session.power]/[[session.actions]]) and are not settable here.\n";
     out << "# [session] default, [user] default\n";
-    out << "# [appearance] scheme, password_style, hide_logo, power_buttons_position, scheme_selector_position, "
+    out << "# [appearance] scheme, password_style, hide_logo, panel_opacity, power_buttons_position, scheme_selector_position, "
            "theme_mode, corner_radius_scale, font_family\n";
     out << "# [appearance.palette] full color role table, [appearance.wallpaper] "
            "path/fill_mode/fill_color/blur/tint\n";

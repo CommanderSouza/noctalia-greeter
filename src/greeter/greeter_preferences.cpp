@@ -420,6 +420,9 @@ namespace greeter {
     if (file.appearanceHideLogo.has_value()) {
       prefs.hideLogo = *file.appearanceHideLogo;
     }
+    if (file.appearancePanelOpacity.has_value()) {
+      prefs.panelOpacity = *file.appearancePanelOpacity;
+    }
     prefs.powerButtonsPosition = file.appearancePowerButtonsPosition;
     prefs.schemeSelectorPosition = file.appearanceSchemeSelectorPosition;
     if (file.clockEnabled.has_value()) {

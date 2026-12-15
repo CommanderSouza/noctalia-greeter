@@ -289,6 +289,7 @@ private:
   bool m_wallpaperDirty = false;
   bool m_hasWallpaper = false;
   bool m_hideLogo = false;
+  float m_panelOpacity = 1.0f;
   // UI element positioning: "hidden", "bottom-left", "bottom-right", "top-left", "top-right"
   std::string m_powerButtonsPosition;
   std::string m_schemeSelectorPosition;

@@ -49,6 +49,8 @@ namespace greeter::config {
     std::optional<std::string> appearanceScheme;
     std::optional<std::string> appearancePasswordStyle;
     std::optional<bool> appearanceHideLogo;
+    // Login panel background and border opacity, 0.0-1.0 (default 1.0).
+    std::optional<float> appearancePanelOpacity;
     // UI element positioning: "hidden", "bottom-left", "bottom-right", "top-left", "top-right"
     std::optional<std::string> appearancePowerButtonsPosition;
     std::optional<std::string> appearanceSchemeSelectorPosition;

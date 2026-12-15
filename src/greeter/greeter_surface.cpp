@@ -1275,8 +1275,8 @@ void GreeterSurface::layoutScene(std::uint32_t width, std::uint32_t height) {
   m_loginPanel->setSize(panelWidth, panelHeight);
   m_loginPanel->setStyle(
       RoundedRectStyle{
-          .fill = colorForRole(ColorRole::SurfaceVariant),
-          .border = colorForRole(ColorRole::Outline),
+          .fill = colorForRole(ColorRole::SurfaceVariant, m_panelOpacity),
+          .border = colorForRole(ColorRole::Outline, m_panelOpacity),
           .fillMode = FillMode::Solid,
           .radius = Style::scaledRadiusXl(),
           .softness = 1.0f,
@@ -2186,6 +2186,7 @@ void GreeterSurface::loadPreferences() {
   }
 
   m_hideLogo = prefs.hideLogo;
+  m_panelOpacity = prefs.panelOpacity;
   m_powerButtonsPosition = prefs.powerButtonsPosition.value_or("bottom-right");
   m_schemeSelectorPosition = prefs.schemeSelectorPosition.value_or("top-right");
   m_clockEnabled = prefs.clockEnabled;

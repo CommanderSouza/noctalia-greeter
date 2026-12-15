@@ -27,3 +27,9 @@ Thumbs.db
 result/
 result
 result-*
+
+# Packaging
+/dist/
+packaging/arch/src/
+packaging/arch/pkg/
+packaging/arch/*.tar.gz

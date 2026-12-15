@@ -1,0 +1,48 @@
+# Maintainer: Ricardo Souza
+# Based on the Arch Linux noctalia-greeter PKGBUILD (Peter Jung, Robin Candau).
+
+pkgname=noctalia-greeter-fork
+_name=noctalia-greeter
+pkgver=1.7.3
+pkgrel=1
+pkgdesc='Noctalia greetd greeter with a configurable login panel opacity'
+arch=('x86_64')
+url='https://git.disroot.org/souzaricardo/noctalia-greeter'
+license=('MIT')
+depends=(
+  'bash' 'cairo' 'dbus' 'fontconfig' 'freetype2' 'glib2' 'glibc' 'greetd' 'libgcc' 'libglvnd'
+  'libinput' 'libjxl' 'librsvg' 'libstdc++' 'libwebp' 'libxkbcommon' 'libxml2' 'pango'
+  'tomlplusplus' 'wayland' 'wlroots0.20'
+)
+makedepends=('nlohmann-json' 'stb' 'wayland-protocols')
+optdepends=(
+  'noctalia: wallpaper and palette sync from Noctalia Shell'
+  'polkit: authorize appearance sync from Noctalia Shell'
+  'xorg-xinit: start X11 sessions'
+)
+provides=("${_name}=${pkgver}" 'greetd-greeter')
+conflicts=("${_name}")
+source=("${_name}-${pkgver}.tar.gz")
+sha256sums=('SKIP')
+
+build() {
+  # Published binaries must run on any x86-64 CPU.
+  CFLAGS="${CFLAGS//-march=native/-march=x86-64 -mtune=generic}"
+  CXXFLAGS="${CXXFLAGS//-march=native/-march=x86-64 -mtune=generic}"
+  export CFLAGS CXXFLAGS
+  rm -rf build
+  meson setup "${_name}-${pkgver}" build \
+    --prefix=/usr --libexecdir=lib --sbindir=bin --buildtype=plain --auto-features=enabled \
+    --wrap-mode=nodownload -Db_lto=true -Db_pie=true
+  meson compile -C build
+}
+
+check() {
+  meson test -C build --print-errorlogs
+}
+
+package() {
+  meson install -C build --destdir "${pkgdir}"
+  install -Dm 644 "${_name}-${pkgver}/LICENSE" "${pkgdir}/usr/share/licenses/${pkgname}/LICENSE"
+  install -Dm 644 "${_name}-${pkgver}/README.md" "${pkgdir}/usr/share/doc/${pkgname}/README.md"
+}

@@ -27,6 +27,8 @@ scheme = "Synced"
 password_style = "random"
 # Hide the Noctalia brand logo on the login screen.
 hide_logo = false
+# Login panel background and border opacity, 0.0 (transparent) to 1.0.
+panel_opacity = 1.0
 # Power controls: bottom-right (default), bottom-left, top-left, top-right, or hidden.
 power_buttons_position = "bottom-right"
 # Scheme picker: top-right (default), top-left, bottom-left, bottom-right, or hidden.
