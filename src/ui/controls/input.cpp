@@ -486,9 +486,12 @@ void Input::doLayout(Renderer& renderer) {
     } else if (m_value.empty() && !m_placeholder.empty()) {
       textExtent = renderer.measureText(m_placeholder, m_fontSize).width;
     }
+    // Centre on the whole box, not the viewport left of the reveal icon, so the text stays put
+    // when the icon appears; long text slides left only as far as it must to clear the icon.
     const float viewportWidth = textViewportWidth();
     if (viewportWidth > 0.0f && textExtent + 0.5f < viewportWidth) {
-      m_contentLeadSlack = std::round((viewportWidth - textExtent) * 0.5f);
+      const float boxCentred = (viewportWidth + revealSlotWidth() - textExtent) * 0.5f;
+      m_contentLeadSlack = std::round(std::min(boxCentred, viewportWidth - textExtent));
     }
   }
 
