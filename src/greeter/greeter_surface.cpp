@@ -1222,11 +1222,25 @@ void GreeterSurface::layoutScene(std::uint32_t width, std::uint32_t height) {
   // output, its width the widget's box width (content inset by spaceLg on each side).
   const float compactBoxWidth = std::min(Style::scaled(m_loginBoxWidth), sw);
   const float compactHeight = Style::controlHeight();
+  // [login_box] show_user: avatar and real name centred above the compact box. x and y then
+  // place the centre of the whole group, so y = 0.5 centres it vertically.
+  const bool showCompactUser =
+      compact && m_loginBoxShowUser && !m_users.empty() && m_selectedUser < m_userRealNames.size();
+  const float avatarSize = Style::scaled(m_loginBoxAvatarSize);
+  float userBlockAbove = 0.0f;
+  if (showCompactUser) {
+    m_compactUserLabel->setText(m_userRealNames[m_selectedUser]);
+    m_compactUserLabel->setColor(colorForRole(ColorRole::OnSurface));
+    m_compactUserLabel->setMaxWidth(compactBoxWidth);
+    m_compactUserLabel->measure(*renderer);
+    userBlockAbove = avatarSize + Style::spaceMd() + m_compactUserLabel->height() + Style::spaceLg();
+  }
+  const float groupHeight = userBlockAbove + compactHeight;
   const float compactCenterX = std::clamp(sw * m_loginBoxX, compactBoxWidth * 0.5f, sw - compactBoxWidth * 0.5f);
-  const float compactCenterY = std::clamp(sh * m_loginBoxY, compactHeight * 0.5f, sh - compactHeight * 0.5f);
+  const float groupCenterY = std::clamp(sh * m_loginBoxY, groupHeight * 0.5f, std::max(groupHeight * 0.5f, sh - groupHeight * 0.5f));
   const float compactWidth = std::max(Style::scaled(120.0f), compactBoxWidth - Style::spaceLg() * 2.0f);
   const float compactX = ox + std::round(compactCenterX - compactWidth * 0.5f);
-  const float compactY = oy + std::round(compactCenterY - compactHeight * 0.5f);
+  const float compactY = oy + std::round(groupCenterY - groupHeight * 0.5f + userBlockAbove);
 
   float headerY = panelY + panelTopPadding + headerTopPadding;
 
@@ -1280,17 +1294,9 @@ void GreeterSurface::layoutScene(std::uint32_t width, std::uint32_t height) {
     m_configErrorLabel->setPosition(bannerX + padding, bannerY + padding + m_configErrorHeading->height() + gap);
   }
 
-  // [login_box] show_user: avatar and real name centred above the compact box.
-  const bool showCompactUser =
-      compact && m_loginBoxShowUser && !m_users.empty() && m_selectedUser < m_userRealNames.size();
   if (showCompactUser) {
-    m_compactUserLabel->setText(m_userRealNames[m_selectedUser]);
-    m_compactUserLabel->setColor(colorForRole(ColorRole::OnSurface));
-    m_compactUserLabel->setMaxWidth(compactBoxWidth);
-    m_compactUserLabel->measure(*renderer);
     const float nameY = compactY - Style::spaceLg() - m_compactUserLabel->height();
     m_compactUserLabel->setPosition(std::round(compactX + (compactWidth - m_compactUserLabel->width()) * 0.5f), nameY);
-    const float avatarSize = Style::scaled(m_loginBoxAvatarSize);
     const float avatarRadius =
         m_loginBoxAvatarRadius >= 0.0f ? std::min(Style::scaled(m_loginBoxAvatarRadius), avatarSize * 0.5f)
                                        : avatarSize * 0.5f;

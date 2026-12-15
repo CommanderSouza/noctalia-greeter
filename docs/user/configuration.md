@@ -221,7 +221,9 @@ user name or session picker. Status and error messages appear centred above the 
 
 `show_user = true` adds the selected user's avatar (from AccountsService, or a user icon
 without one) and real name (the passwd GECOS name, or the username when empty), centred above
-the box; status messages then move below it. `avatar_radius = 0` draws a square avatar. The user
+the box; status messages then move below it, and `x`/`y` place the centre of the whole
+group, so `y = 0.5` centres avatar, name and box vertically. `avatar_radius = 0` draws a
+square avatar. The user
 picker step, when there are several users and no `[user].default`, keeps the regular panel.
 
 The keys match the lock screen widget's settings in Noctalia's `settings.toml`
