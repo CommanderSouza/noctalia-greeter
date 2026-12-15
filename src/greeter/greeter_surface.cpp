@@ -1239,7 +1239,13 @@ void GreeterSurface::layoutScene(std::uint32_t width, std::uint32_t height) {
   const float compactCenterX = std::clamp(sw * m_loginBoxX, compactBoxWidth * 0.5f, sw - compactBoxWidth * 0.5f);
   const float groupCenterY = std::clamp(sh * m_loginBoxY, groupHeight * 0.5f, std::max(groupHeight * 0.5f, sh - groupHeight * 0.5f));
   const float compactWidth = std::max(Style::scaled(120.0f), compactBoxWidth - Style::spaceLg() * 2.0f);
-  const float compactX = ox + std::round(compactCenterX - compactWidth * 0.5f);
+  // With show_user the password field itself is centred on x, under the avatar and name, and
+  // the login button sits outside it on the right, as on the lock screen.
+  const float compactFieldWidth =
+      std::max(120.0f, compactWidth - Style::controlHeight() - Style::spaceSm());
+  const float compactX = ox
+      + std::round(compactCenterX - (showCompactUser ? compactFieldWidth : compactWidth) * 0.5f);
+  const float compactMidX = showCompactUser ? compactX + compactFieldWidth * 0.5f : compactX + compactWidth * 0.5f;
   const float compactY = oy + std::round(groupCenterY - groupHeight * 0.5f + userBlockAbove);
 
   float headerY = panelY + panelTopPadding + headerTopPadding;
@@ -1296,12 +1302,12 @@ void GreeterSurface::layoutScene(std::uint32_t width, std::uint32_t height) {
 
   if (showCompactUser) {
     const float nameY = compactY - Style::spaceLg() - m_compactUserLabel->height();
-    m_compactUserLabel->setPosition(std::round(compactX + (compactWidth - m_compactUserLabel->width()) * 0.5f), nameY);
+    m_compactUserLabel->setPosition(std::round(compactMidX - m_compactUserLabel->width() * 0.5f), nameY);
     const float avatarRadius =
         m_loginBoxAvatarRadius >= 0.0f ? std::min(Style::scaled(m_loginBoxAvatarRadius), avatarSize * 0.5f)
                                        : avatarSize * 0.5f;
     syncHeaderUserAvatar(
-        *renderer, avatarSize, compactX + compactWidth * 0.5f, std::round(nameY - Style::spaceMd() - avatarSize),
+        *renderer, avatarSize, compactMidX, std::round(nameY - Style::spaceMd() - avatarSize),
         avatarRadius, 0.0f
     );
   } else {
@@ -1480,7 +1486,7 @@ void GreeterSurface::layoutScene(std::uint32_t width, std::uint32_t height) {
     // name is shown there.
     m_statusLabel->setVisible(true);
     m_statusLabel->setPosition(
-        std::round(compactX + (compactWidth - m_statusLabel->width()) * 0.5f),
+        std::round(compactMidX - m_statusLabel->width() * 0.5f),
         showCompactUser ? compactY + compactHeight + statusGap : compactY - statusGap - m_statusLabel->height()
     );
   } else if (hasStatus) {

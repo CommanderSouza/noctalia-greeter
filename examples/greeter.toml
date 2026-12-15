@@ -54,7 +54,8 @@ input_opacity = 1.0
 # input_radius = 32
 center_password_text = false
 # Avatar and real name centred above the compact box; avatar size (32-256 px) and corner
-# radius (0 = square; omit for a circle). x and y then place the centre of the whole group.
+# radius (0 = square; omit for a circle). x then centres the password
+# field (the check button sits to its right) and y the whole group.
 show_user = false
 avatar_size = 96
 # avatar_radius = 0
